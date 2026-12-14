@@ -220,7 +220,7 @@ func checkBundle(root, version string) error {
 
 func unpack(ctx context.Context, filename, root string) error {
 	archive, err := zip.OpenReader(filename)
-	if err != nil {
+	if err != nil && (!errors.Is(err, zip.ErrInsecurePath) || archive == nil) {
 		return err
 	}
 	defer archive.Close()
@@ -236,12 +236,17 @@ func unpack(ctx context.Context, filename, root string) error {
 			return errors.New("archive expands past size limit")
 		}
 		total += entry.UncompressedSize64
-		name := strings.TrimSuffix(entry.Name, "/")
-		if name == "SQL-Trainer" && entry.FileInfo().IsDir() {
+		// Some Windows ZIP tools write backslashes instead of ZIP's usual slash.
+		// Normalize first so traversal checks see both separators.
+		normalized := strings.ReplaceAll(entry.Name, "\\", "/")
+		name := strings.TrimSuffix(normalized, "/")
+		mode := entry.Mode()
+		isDir := mode.IsDir() || (mode.IsRegular() && strings.HasSuffix(normalized, "/"))
+		if name == "SQL-Trainer" && isDir {
 			continue
 		}
 		relative, ok := strings.CutPrefix(name, "SQL-Trainer/")
-		if !ok || !fs.ValidPath(relative) || relative == "." || strings.ContainsAny(relative, "\\:") {
+		if !ok || !fs.ValidPath(relative) || relative == "." || strings.ContainsRune(relative, ':') {
 			return fmt.Errorf("invalid archive path: %q", entry.Name)
 		}
 		for _, part := range strings.Split(relative, "/") {
@@ -254,9 +259,8 @@ func unpack(ctx context.Context, filename, root string) error {
 			return err
 		}
 		target := filepath.Join(root, local)
-		mode := entry.Mode()
 		switch {
-		case mode.IsDir():
+		case isDir:
 			if err = os.MkdirAll(target, 0700); err != nil {
 				return err
 			}

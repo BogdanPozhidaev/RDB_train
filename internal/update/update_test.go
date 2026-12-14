@@ -22,11 +22,15 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
 
 func testBundle(t *testing.T, version, extra string, mode os.FileMode) []byte {
+	return bundleWithSeparator(t, version, extra, mode, "/")
+}
+
+func bundleWithSeparator(t *testing.T, version, extra string, mode os.FileMode, separator string) []byte {
 	t.Helper()
 	var buffer bytes.Buffer
 	writer := zip.NewWriter(&buffer)
 	for _, name := range []string{executable, "postgres/bin/postgres.exe", "postgres/bin/initdb.exe", "postgres/bin/pg_ctl.exe", "postgres/share/postgres.bki", versionFile} {
-		file, err := writer.Create("SQL-Trainer/" + name)
+		file, err := writer.Create(strings.ReplaceAll("SQL-Trainer/"+name, "/", separator))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -134,6 +138,14 @@ func TestUpdateDownloadAndRecoverFromFailedStart(t *testing.T) {
 	}
 }
 
+func TestWindowsZipSeparators(t *testing.T) {
+	m := New(t.TempDir(), "1.2.0", false)
+	fakeRelease(t, m, "1.2.1", bundleWithSeparator(t, "1.2.1", "", 0, "\\"), false)
+	if got := finish(t, m); got.Phase != "ready" {
+		t.Fatalf("Windows ZIP was rejected: %+v", got)
+	}
+}
+
 func TestUpdateRejectsInvalidOrInterruptedAssets(t *testing.T) {
 	for _, tc := range []struct {
 		name, version, entry string
@@ -144,6 +156,7 @@ func TestUpdateRejectsInvalidOrInterruptedAssets(t *testing.T) {
 		{name: "interrupted body", version: "1.3.0", interrupt: true},
 		{name: "wrong bundle version", version: "1.2.0"},
 		{name: "zip slip", version: "1.3.0", entry: "SQL-Trainer/../../outside.txt"},
+		{name: "windows zip slip", version: "1.3.0", entry: "SQL-Trainer\\..\\..\\outside.txt"},
 		{name: "drive or stream", version: "1.3.0", entry: "SQL-Trainer/app.exe:hidden"},
 		{name: "windows alias", version: "1.3.0", entry: "SQL-Trainer/version.txt "},
 		{name: "symlink", version: "1.3.0", entry: "SQL-Trainer/outside", mode: os.ModeSymlink | 0777},

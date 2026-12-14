@@ -104,7 +104,29 @@ try {
             Copy-Item -LiteralPath $license -Destination (Join-Path $licenses "$module.txt") -Force
         }
     }
-    Compress-Archive -LiteralPath $package -DestinationPath $archive -CompressionLevel Optimal -Force
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $temporaryArchive = Join-Path $dist ('SQL-Trainer-' + [guid]::NewGuid().ToString('N') + '.tmp')
+    try {
+        $zip = [IO.Compression.ZipFile]::Open($temporaryArchive, [IO.Compression.ZipArchiveMode]::Create)
+        try {
+            Get-ChildItem -LiteralPath $package -File -Recurse | ForEach-Object {
+                $entry = 'SQL-Trainer/' + $_.FullName.Substring($package.Length + 1).Replace([char]92, [char]47)
+                [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal)
+            }
+        }
+        finally {
+            $zip.Dispose()
+        }
+        if (Test-Path -LiteralPath $archive) {
+            [IO.File]::Replace($temporaryArchive, $archive, [NullString]::Value)
+        } else {
+            [IO.File]::Move($temporaryArchive, $archive)
+        }
+    }
+    finally {
+        if (Test-Path -LiteralPath $temporaryArchive) { Remove-Item -LiteralPath $temporaryArchive -Force }
+    }
     Write-Output $archive
 }
 finally {
