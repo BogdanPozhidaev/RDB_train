@@ -16,10 +16,12 @@ import (
 )
 
 type Grader struct {
-	Catalog  Catalog
-	config   *pgx.ConnConfig
-	slots    chan struct{}
-	expected map[string][]result
+	Catalog   Catalog
+	config    *pgx.ConnConfig
+	labConfig *pgx.ConnConfig
+	labSlot   chan struct{}
+	slots     chan struct{}
+	expected  map[string][]result
 }
 type Verdict struct {
 	Correct bool   `json:"correct"`
@@ -47,6 +49,10 @@ func NewGrader(ctx context.Context, c Catalog, adminURL, readerURL, password str
 	if err != nil {
 		return nil, err
 	}
+	labConfig, err := initLabDB(ctx, admin, readerURL, password)
+	if err != nil {
+		return nil, fmt.Errorf("учебная база лабораторных: %w", err)
+	}
 	for _, ds := range c.Datasets {
 		for i := range len(ds.Variants) + 1 {
 			if err := makeFixture(ctx, admin, ds, i); err != nil {
@@ -59,7 +65,7 @@ func NewGrader(ctx context.Context, c Catalog, adminURL, readerURL, password str
 		return nil, err
 	}
 	config.DefaultQueryExecMode = pgx.QueryExecModeExec
-	g := &Grader{Catalog: c, config: config, slots: make(chan struct{}, 2), expected: make(map[string][]result)}
+	g := &Grader{Catalog: c, config: config, labConfig: labConfig, labSlot: make(chan struct{}, 1), slots: make(chan struct{}, 2), expected: make(map[string][]result)}
 	conn, err := pgx.ConnectConfig(ctx, config)
 	if err != nil {
 		return nil, err
@@ -245,6 +251,10 @@ func execute(ctx context.Context, conn *pgx.Conn, schema, query string, ordered 
 	if err != nil {
 		return result{}, err
 	}
+	return collectResult(rows, ordered)
+}
+
+func collectResult(rows pgx.Rows, ordered bool) (result, error) {
 	defer rows.Close()
 	fields := rows.FieldDescriptions()
 	res := result{columns: len(fields)}

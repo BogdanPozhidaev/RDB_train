@@ -114,4 +114,59 @@ func TestPostgreSQLGrading(t *testing.T) {
 			}
 		})
 	}
+	t.Run("эталоны лабораторных", func(t *testing.T) {
+		labCtx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+		defer cancel()
+		for number := 2; number <= len(Labs); number++ {
+			for variant := 1; variant <= len(LabVariants); variant++ {
+				for round := 1; round <= MaxLabRound; round++ {
+					sheet, ok := MakeLabSheet(number, variant, round)
+					if !ok || len(sheet.Tasks) < 2 {
+						t.Fatalf("нет задач: ЛР %d, вариант %d, комплект %d", number, variant, round)
+					}
+					for _, task := range sheet.Tasks {
+						if verdict := g.CheckLab(labCtx, task, task.answer); !verdict.Correct {
+							t.Fatalf("ЛР %d/%d/%d %s: %s", number, variant, round, task.ID, verdict.Message)
+						}
+					}
+				}
+			}
+		}
+	})
+	t.Run("ошибки в лабораторных", func(t *testing.T) {
+		labCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		for _, tc := range []struct {
+			lab, task         int
+			input, diagnostic string
+		}{
+			{2, 0, "CREATE TABLE students(id integer PRIMARY KEY,name text NOT NULL); CREATE TABLE sess_inf(id integer PRIMARY KEY,parent_id integer NOT NULL,amount integer NOT NULL DEFAULT 15 CHECK(amount>0));", "Внешний ключ"},
+			{3, 0, "UPDATE students SET active=true; DELETE FROM sess_inf; INSERT INTO students VALUES (19,'Новая',true);", "Удалите ровно"},
+			{3, 1, "GRANT SELECT ON sess_inf TO lab_reader;", "только на родительскую"},
+			{4, 0, "SELECT id,amount FROM sess_inf WHERE amount>=15", "отличается"},
+			{4, 0, "SELECT 62,17", "дополнительных данных"},
+			{4, 0, "WITH x AS (DELETE FROM sess_inf RETURNING id,amount) SELECT * FROM x", "PostgreSQL"},
+			{5, 0, "SELECT p.id,COUNT(*) FROM students p LEFT JOIN sess_inf c ON p.id=c.parent_id GROUP BY p.id", "отличается"},
+			{6, 0, "CREATE VIEW active_items AS SELECT id,name,active FROM students WHERE active", "WITH CHECK OPTION"},
+			{7, 0, "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$; CREATE TRIGGER t AFTER INSERT ON students FOR EACH ROW EXECUTE FUNCTION f();", "ровно одна"},
+			{7, 0, "COMMIT; SELECT 1", "не входит"},
+		} {
+			sheet, _ := MakeLabSheet(tc.lab, 1, 1)
+			if v := g.CheckLab(labCtx, sheet.Tasks[tc.task], tc.input); v.Correct || !strings.Contains(v.Message, tc.diagnostic) {
+				t.Errorf("ЛР %d: ожидается %q, получено %+v", tc.lab, tc.diagnostic, v.Verdict)
+			}
+		}
+	})
+}
+
+func TestLabSplit(t *testing.T) {
+	commands, err := splitLabSQL("/* heading /* nested; */ ok */ CREATE FUNCTION f() RETURNS text LANGUAGE plpgsql AS $fn$ BEGIN RETURN 'a;b'; END; $fn$; -- ;\n INSERT INTO t VALUES (E'x\\'y;z');")
+	if err != nil || len(commands) != 2 || !strings.Contains(commands[0], "'a;b'") {
+		t.Fatalf("команды: %q, ошибка: %v", commands, err)
+	}
+	for _, bad := range []string{"/* unclosed", "SELECT 'unclosed", "CREATE FUNCTION f() AS $tag$ unclosed"} {
+		if _, err := splitLabSQL(bad); err == nil {
+			t.Fatalf("незакрытая конструкция принята: %q", bad)
+		}
+	}
 }

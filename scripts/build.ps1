@@ -1,5 +1,6 @@
 param(
     [string]$PgRoot = $env:SQLTRAINER_PG_ROOT,
+    [string]$OutputDir = 'dist',
     [switch]$Test
 )
 
@@ -27,7 +28,7 @@ function Invoke-BuildCommand {
 
 $project = Split-Path -Parent $PSScriptRoot
 $resource = Join-Path $project 'cmd\sqltrainer\trainer_windows_amd64.syso'
-$dist = Join-Path $project 'dist'
+$dist = [IO.Path]::GetFullPath([IO.Path]::Combine($project, $OutputDir))
 $package = Join-Path $dist 'SQL-Trainer'
 $postgres = Join-Path $package 'postgres'
 $pgBin = Join-Path $postgres 'bin'

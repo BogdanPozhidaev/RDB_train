@@ -2,6 +2,7 @@
 /*.jpeg
 /*.png
 /*.docx
+/*.pdf
 /dist/
 /web/node_modules/
 /web/dist/*

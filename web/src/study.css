@@ -1,0 +1,59 @@
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap }
+.hero-secondary { color: #e4efdf; background: #29423d; border-color: #54705f }
+.hero-secondary:hover { background: #3a554a }
+.track-meter, .track-stage, .lab-settings { padding: clamp(15px, 2.3vw, 23px) }
+.track-meter { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 9px; margin-bottom: 14px; align-items: center }
+.track-meter h2, .track-stage h2 { font-size: 22px }
+.track-meter p, .track-stage p { font-size: 14px; color: var(--muted); margin-top: 6px }
+.track-meter strong { font-size: 30px; letter-spacing: -.05em }
+.track-meter progress { grid-column: 1 / -1 }
+.track-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.track-links { margin-top: 14px; display: grid; gap: 4px }
+.track-links button { border: 0; border-radius: 7px; padding: 8px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 7px; text-align: left; background: #f3f6ed; font-size: 14px }
+.track-links button:hover { background: #e6eedf }
+.track-links small { display: block; color: var(--muted); margin-top: 2px }
+.track-links .track-control { background: #e9f2da }
+.reference-section > .section-head { margin: 20px 0 15px }
+.reference-layout { display: grid; grid-template-columns: minmax(174px, 270px) minmax(0, 1fr); gap: 14px; align-items: start }
+.reference-note h2 { margin-top: 9px }
+.reference-note .topic-label { display: inline-block }
+.note-text { line-height: 1.65; margin-top: 10px }
+.study-search, .lab-selects label, .field-label { display: grid; gap: 5px; font-size: 14px; font-weight: 650 }
+.study-search { margin: 12px 12px 9px }
+.study-search input, .lab-selects select { min-width: 0; width: 100%; color: var(--ink); background: #fbfcf8; padding: 8px; border: 1px solid #c8d4c6; border-radius: 7px; font: inherit; font-weight: 500 }
+.lab-settings { margin-bottom: 14px }
+.lab-tabs { margin: 0 }
+.lab-selects { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; max-width: 800px; margin-top: 12px }
+.lab-meter { display: grid; gap: 5px; margin: 10px 0 15px }
+.lab-meter span { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650 }
+.lab-section { font-size: 20px; margin: 17px 0 9px }
+.lab-item { border: 1px solid var(--line); background: #fcfcf8; border-radius: 11px; padding: clamp(10px, 2vw, 16px); margin-bottom: 8px }
+.lab-item fieldset { border: 0; padding: 0; min-width: 0; margin: 0 }
+.lab-item h3, .lab-item legend { font-weight: 730; font-size: 16px }
+.lab-item h3, .lab-item legend { margin-bottom: 6px }
+.lab-item h3 svg, .lab-item legend svg { vertical-align: text-bottom }
+.lab-item .data-reference pre { margin-top: 8px; color: #475b51; font-size: 13px }
+.quiz-options { display: grid; gap: 4px }
+.quiz-options label { display: flex; align-items: start; gap: 8px; border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; background: var(--paper); cursor: pointer; font-size: 14px }
+.quiz-options label:has(input:checked) { background: #e9f4dc; border-color: #98ae7a }
+.quiz-options input, .ai-option input { accent-color: #50744a; margin: 2px 0 0 }
+.study-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap }
+.lab-item .study-actions { margin-top: 9px }
+.task > .ask-ai { margin-top: 12px }
+.ai-dialog { max-width: min(660px, calc(100vw - 24px)); width: 100%; max-height: calc(100vh - 24px); border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); padding: 18px; box-shadow: 0 20px 70px #11251955 }
+.ai-dialog::backdrop { background: #14282388 }
+.ai-dialog a { text-decoration: none }
+.ai-dialog .format { margin-top: 6px }
+.ai-option { display: flex; align-items: start; gap: 8px; font-size: 13px; color: var(--muted); margin: 10px 0 }
+.celebration { position: fixed; inset: 0; pointer-events: none; z-index: 4 }
+.celebration canvas { display: block; width: 100vw; height: 100vh }
+.celebration > div { pointer-events: auto; position: absolute; display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 24px); right: 12px; bottom: 12px; padding: 9px 10px; border-radius: 9px; background: var(--dark); color: #f4f6e8; box-shadow: 0 6px 25px #14282344; font-weight: 650 }
+.celebration > div button { color: var(--ink) }
+@media (max-width: 660px) {
+  .track-grid, .reference-layout { grid-template-columns: 1fr }
+  .reference-layout .task-links { max-height: 205px }
+}
+@media (max-width: 450px) {
+  .lab-selects { grid-template-columns: 1fr }
+  .ai-dialog { padding: 12px }
+}
