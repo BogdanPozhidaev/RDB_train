@@ -1,0 +1,13 @@
+{
+  "name": "sql-trainer-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "vite build" },
+  "dependencies": {
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "lucide-react": "0.511.0"
+  },
+  "devDependencies": { "vite": "7.3.1" }
+}

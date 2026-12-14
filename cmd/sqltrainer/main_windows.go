@@ -1,0 +1,249 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"golang.org/x/sys/windows"
+	"sqltrainer/internal/localdb"
+	"sqltrainer/internal/trainer"
+	"sqltrainer/web"
+)
+
+func main() {
+	noBrowser := flag.Bool("no-browser", false, "не открывать браузер")
+	addr := flag.String("listen", "127.0.0.1:17381", "локальный адрес интерфейса")
+	flag.Parse()
+	if err := run(*addr, *noBrowser); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		if !*noBrowser {
+			text, _ := windows.UTF16PtrFromString(err.Error())
+			title, _ := windows.UTF16PtrFromString("SQL Тренажёр")
+			_, _ = windows.MessageBox(0, text, title, windows.MB_OK|windows.MB_ICONERROR)
+		}
+		os.Exit(1)
+	}
+}
+
+func openBrowser(url string) {
+	cmd := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	if cmd.Start() == nil {
+		go cmd.Wait()
+	}
+}
+
+func run(addr string, noBrowser bool) error {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil || host != "127.0.0.1" {
+		return errors.New("Используйте локальный адрес 127.0.0.1:порт.")
+	}
+	listener, err := net.Listen("tcp4", addr)
+	if err != nil {
+		if alreadyOpen(addr) {
+			if !noBrowser {
+				openBrowser("http://" + addr)
+			}
+			return nil
+		}
+		return err
+	}
+	defer listener.Close()
+	url := "http://" + listener.Addr().String()
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+
+	files, err := fs.Sub(web.Assets, "dist")
+	if err != nil {
+		return err
+	}
+	if _, err = fs.Stat(files, "index.html"); err != nil {
+		return errors.New("Веб-интерфейс не собран. Запустите scripts/build.ps1.")
+	}
+	catalog, err := trainer.Load()
+	if err != nil {
+		return err
+	}
+	startup, endStartup := context.WithTimeout(ctx, 55*time.Second)
+	defer endStartup()
+	db, err := localdb.Start(startup)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	grader, err := trainer.NewGrader(startup, catalog, db.AdminURL, db.ReaderURL, db.ReaderPassword)
+	if err != nil {
+		return err
+	}
+
+	mux := newAPI(grader, files, cancel)
+	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != listener.Addr().String() {
+			http.Error(w, "Неверный адрес.", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+		if r.Method == http.MethodPost && (r.Header.Get("Content-Type") != "application/json" || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != url)) {
+			http.Error(w, "Неверный источник запроса.", http.StatusForbidden)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	}), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second, WriteTimeout: 32 * time.Second, IdleTimeout: 30 * time.Second}
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(listener) }()
+	fmt.Println(url)
+	if !noBrowser {
+		openBrowser(url)
+	}
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		stop, stopCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer stopCancel()
+		return server.Shutdown(stop)
+	}
+}
+
+func alreadyOpen(addr string) bool {
+	client := http.Client{Timeout: 700 * time.Millisecond}
+	response, err := client.Get("http://" + addr + "/api/health")
+	if err != nil {
+		return false
+	}
+	defer response.Body.Close()
+	return response.StatusCode == http.StatusOK && response.Header.Get("X-SQL-Trainer") == "ready"
+}
+
+type submission struct {
+	ID     string `json:"id"`
+	Answer string `json:"answer"`
+}
+type review struct {
+	ID string `json:"id"`
+	trainer.Verdict
+	Answer      string `json:"answer"`
+	Explanation string `json:"explanation"`
+}
+type ticket struct {
+	Number int      `json:"number"`
+	Tasks  []string `json:"tasks"`
+}
+
+func makeTickets(tasks []trainer.Task) []ticket {
+	byKind := make(map[string][]string)
+	for _, t := range tasks {
+		byKind[t.Kind] = append(byKind[t.Kind], t.ID)
+	}
+	var tickets []ticket
+	for i := range max(len(byKind["ra"]), len(byKind["sql"]), len(byKind["bcnf"])) {
+		var ids []string
+		for _, kind := range []string{"ra", "sql", "bcnf"} {
+			ids = append(ids, byKind[kind][i%len(byKind[kind])])
+		}
+		tickets = append(tickets, ticket{i + 1, ids})
+	}
+	return tickets
+}
+
+func newAPI(grader *trainer.Grader, files fs.FS, shutdown func()) *http.ServeMux {
+	mux := http.NewServeMux()
+	tasks := make(map[string]trainer.Task)
+	for _, t := range grader.Catalog.Tasks {
+		tasks[t.ID] = t
+	}
+	tickets := makeTickets(grader.Catalog.Tasks)
+	grade := func(ctx context.Context, s submission) review {
+		t := tasks[s.ID]
+		return review{s.ID, grader.Check(ctx, t, s.Answer), t.Answer, t.Explanation}
+	}
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-SQL-Trainer", "ready")
+		w.WriteHeader(http.StatusOK)
+	})
+	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {
+		sendJSON(w, struct {
+			trainer.Catalog
+			Tickets []ticket `json:"tickets"`
+		}{grader.Catalog.Public(), tickets})
+	})
+	mux.HandleFunc("POST /api/check", func(w http.ResponseWriter, r *http.Request) {
+		var s submission
+		if !readJSON(w, r, &s) {
+			return
+		}
+		if _, ok := tasks[s.ID]; !ok {
+			http.Error(w, "Задание не найдено.", http.StatusNotFound)
+			return
+		}
+		sendJSON(w, grade(r.Context(), s))
+	})
+	mux.HandleFunc("POST /api/exam", func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Number  int          `json:"number"`
+			Answers []submission `json:"answers"`
+		}
+		if !readJSON(w, r, &request) {
+			return
+		}
+		if request.Number < 1 || request.Number > len(tickets) || len(request.Answers) != 3 {
+			http.Error(w, "Нужны три ответа текущего билета.", http.StatusBadRequest)
+			return
+		}
+		ids := tickets[request.Number-1].Tasks
+		result := make([]review, len(ids))
+		for i, s := range request.Answers {
+			if s.ID != ids[i] {
+				http.Error(w, "Задания не совпадают с билетом.", http.StatusBadRequest)
+				return
+			}
+		}
+		for i, s := range request.Answers {
+			result[i] = grade(r.Context(), s)
+		}
+		sendJSON(w, result)
+	})
+	mux.HandleFunc("POST /api/exit", func(w http.ResponseWriter, r *http.Request) {
+		var request struct{}
+		if !readJSON(w, r, &request) {
+			return
+		}
+		sendJSON(w, struct{}{})
+		shutdown()
+	})
+	mux.Handle("GET /", http.FileServer(http.FS(files)))
+	return mux
+}
+
+func readJSON(w http.ResponseWriter, r *http.Request, target any) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 42_000))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(target); err != nil {
+		http.Error(w, "Некорректный запрос.", http.StatusBadRequest)
+		return false
+	}
+	if err := dec.Decode(new(any)); err != io.EOF {
+		http.Error(w, "Некорректный запрос.", http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
+func sendJSON(w http.ResponseWriter, value any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(value)
+}

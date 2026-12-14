@@ -1,0 +1,11 @@
+/*.jpg
+/*.jpeg
+/*.png
+/*.docx
+/dist/
+/web/node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+*.syso
+*.log
+__pycache__/

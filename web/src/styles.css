@@ -1,0 +1,202 @@
+:root {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #1c302c;
+  background: #f5f6ef;
+  font-synthesis: none;
+  color-scheme: light;
+  --ink: #1c302c;
+  --muted: #596964;
+  --line: #dce3d8;
+  --paper: #fffefa;
+  --dark: #172d2c;
+  --lime: #d6ef8d;
+  --accent: #c6e878;
+  --radius: 17px;
+  --code: "Cascadia Code", Consolas, monospace;
+}
+* { box-sizing: border-box }
+body { margin: 0; min-width: 320px }
+button, textarea, input { font: inherit }
+button { cursor: pointer; color: inherit }
+button:focus-visible, summary:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid #5b7f35; outline-offset: 3px }
+button:disabled { opacity: .53; cursor: default }
+button, a { -webkit-tap-highlight-color: transparent }
+h1, h2, h3, p { margin: 0 }
+h1, h2, h3 { letter-spacing: -.033em; line-height: 1.14 }
+p { line-height: 1.55 }
+code, pre { font-family: var(--code) }
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+svg { flex-shrink: 0 }
+
+.app-shell { min-height: 100vh; display: grid; grid-template-columns: 232px minmax(0, 1fr) }
+.sidebar { position: sticky; top: 0; height: 100vh; padding: 27px 19px 24px; display: flex; flex-direction: column; background: #eef1e7; border-right: 1px solid var(--line) }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 0 0 3px; border: 0; background: transparent; font-size: 19px; font-weight: 750; letter-spacing: -.06em; text-align: left; min-height: 40px }
+.brand span { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 10px; background: var(--dark); color: var(--lime) }
+.sidebar nav { display: grid; gap: 5px; margin-top: 40px }
+.sidebar nav button, .exit { display: flex; align-items: center; gap: 11px; background: transparent; border: 1px solid transparent; border-radius: 9px; text-align: left; padding: 11px 10px; font-size: 14px; font-weight: 600 }
+.sidebar nav button:hover, .exit:hover { background: #e4e9db }
+.sidebar nav button[aria-current] { color: #233d2d; background: #dfe9d5; border-color: #d6e2cb }
+.exit { margin-top: auto; color: var(--muted) }
+main { width: 100%; max-width: 1460px; margin: 0 auto; padding: 34px clamp(24px, 4vw, 65px) 55px }
+
+.hero { min-height: 344px; position: relative; overflow: hidden; background: var(--dark); color: #f4f6e8; border-radius: 22px; padding: 38px 42px; display: flex; align-items: center }
+.hero > div:first-child { z-index: 1; position: relative }
+.hero-label { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 750; letter-spacing: .14em; color: #cae795; margin-bottom: 15px }
+.hero h1 { font-size: clamp(42px, 5vw, 71px); font-weight: 760; line-height: .99; letter-spacing: -.07em; margin-bottom: 17px }
+.hero p:not(.hero-label) { max-width: 345px; color: #d0dbd0; font-size: 15px }
+.hero .button { margin-top: 22px }
+.hero-grid { position: absolute; inset: 0 0 0 47%; background-image: linear-gradient(90deg, #172d2c, transparent 40%), repeating-linear-gradient(0deg, #c1e39b19 0 1px, transparent 1px 29px), repeating-linear-gradient(90deg, #c1e39b19 0 1px, transparent 1px 29px) }
+.relation { position: absolute; width: clamp(140px, 14vw, 205px); border: 1px solid #637f6c; border-radius: 13px; overflow: hidden; background: #213b36; color: #d4dfd1; font: 13px var(--code); box-shadow: 0 15px 32px #101e1c72 }
+.relation-one { left: 9%; top: 15%; z-index: 1 }
+.relation-two { right: 7%; bottom: 13%; z-index: 1 }
+.relation > div { background: #314c3f; color: #deedc8; display: flex; gap: 8px; align-items: center; padding: 11px 13px; border-bottom: 1px solid #637f6c }
+.relation > span { display: block; padding: 9px 13px; border-bottom: 1px solid #8eaa8c38 }
+.relation > span:last-child { border: 0 }
+.grid-line { background: #a7c986; position: absolute; height: 1px; width: 62%; left: 20%; top: 53% }
+.line-two { transform: rotate(90deg); width: 82px; height: 1px; left: 49%; top: 59% }
+.join-symbol { color: #24342a; border-radius: 11px; background: var(--lime); min-width: 43px; height: 43px; display: grid; place-items: center; position: absolute; left: 50%; top: 47%; z-index: 2; font-size: 28px }
+.button { border: 1px solid transparent; min-height: 43px; border-radius: 9px; padding: 9px 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 700 }
+.primary { background: var(--lime); color: #233528; border-color: #cce485 }
+.primary:hover:not(:disabled) { background: var(--accent) }
+.secondary { background: #f3f5ed; border-color: var(--line) }
+.secondary:hover:not(:disabled) { background: #e6ecdf }
+.icon-only { padding-inline: 9px }
+.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 17px }
+.mode-card { padding: 18px; border: 1px solid var(--line); background: var(--paper); border-radius: var(--radius); display: grid; gap: 8px; text-align: left; transition: background .17s, border-color .17s; align-content: start }
+.mode-card:hover { background: #fbfef3; border-color: #9faf90 }
+.mode-top { display: flex; align-items: center; justify-content: space-between; color: #405748; margin-bottom: 4px }
+.mode-icon { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; background: #e9efdf }
+.mode-card strong { font-size: 19px; letter-spacing: -.04em }
+.mode-card > span { color: var(--muted); line-height: 1.4; font-size: 13px }
+.progress-card, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius) }
+.progress-card { margin-top: 17px; padding: 23px }
+.section-head h2, .list-heading h2 { font-size: 22px }
+.section-head p { color: var(--muted); margin-top: 5px; font-size: 14px }
+.progress-grid { margin-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px }
+.progress-topic { background: transparent; text-align: left; border: 0; padding: 2px 0; display: grid; gap: 7px; font-size: 13px }
+.progress-topic:hover span { color: #547634 }
+.progress-topic span { display: flex; justify-content: space-between; font-weight: 650 }
+.progress-topic b { color: var(--muted); font-weight: 500 }
+progress { appearance: none; width: 100%; height: 7px; border-radius: 9px; border: 0; overflow: hidden; background: #e7ece1 }
+progress::-webkit-progress-bar { background: #e7ece1 }
+progress::-webkit-progress-value { background: #8fb455; border-radius: 9px }
+progress::-moz-progress-bar { background: #8fb455 }
+
+.page-heading { margin: 1px 0 23px }
+.page-heading h1 { font-size: clamp(34px, 4.5vw, 54px); font-weight: 750; margin-bottom: 9px; letter-spacing: -.065em }
+.page-heading p { max-width: 720px; color: var(--muted) }
+.tabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 15px }
+.tabs button { background: var(--paper); border: 1px solid var(--line); padding: 9px 12px; min-height: 40px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650 }
+.tabs button:hover, .tabs button[aria-pressed=true] { background: #e2edda; border-color: #bfceb2 }
+.theory, .task, .tickets, .empty { padding: clamp(17px, 3vw, 31px) }
+.theory { max-width: 920px }
+.theory h2, .task h2 { font-size: clamp(24px, 3vw, 33px); margin-bottom: 10px }
+.theory p { max-width: 78ch; color: var(--muted) }
+.theory section { border-top: 1px solid var(--line); padding: 18px 0; margin-top: 18px }
+.theory h3 { margin-bottom: 7px; font-size: 19px }
+.theory pre, .feedback pre { padding: 13px 15px; background: #eff3ea; color: #264135; border-radius: 8px; font-size: 13px; line-height: 1.55; margin: 10px 0 0 }
+.theory .button { margin-top: 8px }
+
+.practice-layout { display: grid; grid-template-columns: minmax(186px, 250px) minmax(0, 1fr); align-items: start; gap: 14px }
+.practice-layout > * { min-width: 0 }
+.task-list { overflow: hidden }
+.list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px }
+.task-list .list-heading { padding: 15px 14px 10px }
+.list-heading span { color: var(--muted); font-size: 13px }
+.error-filter { padding: 0 10px 12px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px }
+.error-filter input { accent-color: #47684e }
+.task-links { display: grid; max-height: 595px; overflow: auto; padding: 0 6px 6px }
+.task-links button { border: 0; background: transparent; border-radius: 7px; display: grid; grid-template-columns: 23px 1fr 16px; gap: 6px; text-align: left; align-items: center; padding: 9px 6px; font-size: 13px }
+.task-links button[aria-current], .task-links button:hover { background: #e9efdf }
+.task-links p { padding: 8px; font-size: 13px; color: var(--muted) }
+.task-index { font-family: var(--code); color: #607466; text-align: center; font-size: 12px }
+.solved { color: #416723 }
+.unsolved { color: #a84633 }
+.task-top { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px }
+.task-top small { color: var(--muted) }
+.topic-label { background: #e6efdb; color: #3e593c; padding: 4px 8px; border-radius: 5px; font-size: 12px; font-weight: 700 }
+.prompt { max-width: 76ch }
+.output { margin: 9px 0 11px; font-size: 13px; color: var(--muted) }
+.output code { margin-left: 5px; font-size: 13px; color: var(--ink); overflow-wrap: anywhere }
+details summary { cursor: pointer; display: flex; align-items: center; gap: 7px; list-style: none }
+details summary::-webkit-details-marker { display: none }
+details summary > svg:last-child { margin-left: auto }
+details[open] > summary > svg:last-child { transform: rotate(180deg) }
+.data-reference, .dependency { border: 1px solid var(--line); background: #f7f8f2; border-radius: 9px; margin: 15px 0; padding: 11px }
+.data-reference summary { font-size: 13px; font-weight: 680 }
+.reference-inner { margin-top: 9px }
+.schema { display: grid; gap: 5px; font-size: 12px; color: #475b51 }
+.schema code, .dependency code { overflow-wrap: anywhere }
+.sample { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 7px }
+.data-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 }
+.data-tabs button { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); padding: 4px 8px; font: 12px var(--code) }
+.data-tabs button[aria-pressed=true] { background: #e2edda; border-color: #bfceb2 }
+.data-scroll { overflow: auto; max-height: 225px }
+table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; background: var(--paper) }
+th, td { padding: 6px 8px; border: 1px solid var(--line); white-space: nowrap }
+th { background: #edf2e8 }
+th small { display: block; font-weight: 400; color: var(--muted) }
+.null { color: var(--muted); font-style: italic }
+.dependency { font-size: 13px }
+.dependency h3 { margin: 11px 0 3px; font-size: 14px }
+.dependency ul { margin: 0; padding-left: 21px }
+.dependency li { margin: 3px 0 }
+.editor { margin-top: 18px; display: grid; gap: 7px }
+.editor label { font-weight: 700; font-size: 14px }
+.operations { display: flex; gap: 4px; flex-wrap: wrap }
+.operations button { background: #f1f5eb; border: 1px solid #dae4d5; border-radius: 5px; min-width: 30px; min-height: 30px; padding: 0 6px 2px; font: 18px "Segoe UI Symbol", sans-serif }
+.operations button:hover:not(:disabled) { background: #dfedce }
+textarea { width: 100%; min-height: 110px; resize: vertical; font: 14px/1.48 var(--code); padding: 11px; border: 1px solid #c8d4c6; border-radius: 8px; background: #fbfcf8; color: var(--ink) }
+.format { color: var(--muted); font-size: 12px }
+.actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; margin-top: 13px }
+.step-buttons { display: flex; gap: 6px }
+.feedback { margin-top: 14px; border: 1px solid #c8dca9; background: #f1f7e7; border-radius: 9px; padding: 12px; font-size: 14px }
+.feedback.incorrect { background: #fcf1ec; border-color: #ebc8bb }
+.feedback .verdict { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #345625; font-weight: 750 }
+.feedback.incorrect .verdict { color: #973d2b }
+.verdict span { font-weight: 550; color: var(--ink) }
+.feedback > p { margin: 7px 0 }
+.feedback summary { font-weight: 700 }
+.error { border-radius: 8px; color: #963728; background: #fcf1ec; padding: 9px 11px; margin: 9px 0; font-size: 14px }
+.empty { display: grid; gap: 10px; align-content: start; justify-items: start }
+.back { display: inline-flex; align-items: center; gap: 6px; border: 0; color: var(--muted); font-size: 14px; background: none; padding: 0; margin-bottom: 13px }
+.back:hover { color: var(--ink) }
+.exam-nav { display: flex; align-items: start; flex-wrap: wrap; justify-content: space-between; gap: 8px }
+.tickets .list-heading { flex-wrap: wrap }
+.ticket-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px }
+.ticket-grid button { display: grid; gap: 5px; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: #f7f8f2; padding: 11px; font-weight: 700 }
+.ticket-grid button:hover { border-color: #9eaf95; background: #eaf1df }
+.ticket-grid small { color: var(--muted); font-weight: 500 }
+
+@media (max-width: 1050px) {
+  .app-shell { grid-template-columns: 190px minmax(0, 1fr) }
+  .sidebar { padding-inline: 12px }
+  main { padding-inline: 23px }
+  .hero { padding-inline: 26px }
+  .practice-layout { grid-template-columns: minmax(150px, 188px) minmax(0, 1fr) }
+}
+@media (max-width: 820px) {
+  .app-shell { display: block }
+  .sidebar { position: static; height: auto; border: 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 15px }
+  .sidebar nav { display: flex; flex-wrap: wrap; margin: 0; gap: 2px }
+  .sidebar nav button, .exit { padding: 7px; min-height: 35px; font-size: 13px; gap: 5px }
+  .exit { margin: 0 0 0 auto }
+  .brand { font-size: 16px; min-height: 35px }
+  .brand span { width: 31px; height: 31px }
+  main { padding-top: 19px }
+}
+@media (max-width: 590px) {
+  main { padding-inline: 12px }
+  .hero { min-height: 310px; padding: 23px 18px }
+  .hero-grid { inset: 0 0 0 57%; opacity: .4 }
+  .relation-one { left: 22% }
+  .relation-two { right: -58% }
+  .mode-grid, .progress-grid { grid-template-columns: 1fr }
+  .mode-card { padding: 13px }
+  .practice-layout { grid-template-columns: 1fr }
+  .task-links { max-height: 160px }
+  .sidebar nav { order: 3; width: 100% }
+  .sidebar nav button svg { width: 15px }
+  .exam-nav .tabs { margin-bottom: 3px }
+  .exam-nav { margin-bottom: 12px }
+}

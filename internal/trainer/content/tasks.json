@@ -1,0 +1,1586 @@
+[
+  {
+    "id": "ra-children",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Проекты и несколько детей",
+    "prompt": "Выведите номера проектов, в которых все участники из одного отдела и у каждого не менее двух детей. У проекта должен быть участник.",
+    "output": [
+      "project_id"
+    ],
+    "answer": "one_dept := π[project_id, dept_id](r1 ⋈ r4);\npd := one_dept;\nvalid_dept := π[project_id](pd) − π[project_id](σ[dept_id ≠ dept_other](pd ⋈ ρ[dept_other=dept_id](pd)));\nbad := π[emp_id](r4) − π[emp_id](σ[child_name ≠ child_other](r5 ⋈ ρ[child_other=child_name, year_other=birth_year](r5)));\nvalid_dept − π[project_id](r4 ⋈ bad)",
+    "explanation": "Самосоединение выделяет сотрудников с двумя разными детьми и проекты с разными отделами. Из кандидатов убираем проекты, где нашлось хотя бы одно нарушение.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-salary",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Высокий оклад",
+    "prompt": "Выведите номера проектов, в которых хотя бы один сотрудник получает больше 100.",
+    "output": [
+      "project_id"
+    ],
+    "answer": "π[project_id](σ[salary > 100](r1 ⋈ r2) ⋈ r4)",
+    "explanation": "Соедините должности с сотрудниками, отберите оклады строго больше 100 и найдите проекты этих сотрудников.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-salary-no-children",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Оклад и отсутствие детей",
+    "prompt": "Выведите номера проектов, где есть сотрудник с окладом строго больше 100 и без детей.",
+    "output": [
+      "project_id"
+    ],
+    "answer": "eligible := π[emp_id](σ[salary > 100](r1 ⋈ r2)) − π[emp_id](r5);\nπ[project_id](eligible ⋈ r4)",
+    "explanation": "Вычтите сотрудников с детьми на уровне emp_id, затем соедините с участием в проектах.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-several-roles",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Должности внутри отдела",
+    "prompt": "Выведите номера проектов с участниками одного отдела и не менее двух разных должностей.",
+    "output": [
+      "project_id"
+    ],
+    "answer": "pd := π[project_id, dept_id](r1 ⋈ r4);\none := π[project_id](pd) − π[project_id](σ[dept_id ≠ dept_other](pd ⋈ ρ[dept_other=dept_id](pd)));\npj := π[project_id, job](r1 ⋈ r4);\none ∩ π[project_id](σ[job ≠ job_other](pj ⋈ ρ[job_other=job](pj)))",
+    "explanation": "Найдите проекты с разными должностями самосоединением и исключите проекты с разными отделами.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-all-roles",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Все должности в одном отделе",
+    "prompt": "Выведите названия проектов, в которых представлены все должности из r2, а все участники проекта работают в одном отделе.",
+    "output": [
+      "title"
+    ],
+    "answer": "pd := π[project_id, dept_id](r1 ⋈ r4);\none := π[project_id](pd) − π[project_id](σ[dept_id ≠ dept_other](pd ⋈ ρ[dept_other=dept_id](pd)));\nall_jobs := π[project_id, job](r1 ⋈ r4) ÷ π[job](r2);\nπ[title]((one ∩ all_jobs) ⋈ r3)",
+    "explanation": "Деление проверяет наличие каждой должности из r2. Разность исключает проекты с участниками разных отделов.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-one-dept",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Один отдел, у всех есть дети",
+    "prompt": "Выведите названия проектов, где участвует хотя бы один сотрудник, все участники из одного отдела и у каждого есть ребёнок.",
+    "output": [
+      "title"
+    ],
+    "answer": "pd := π[project_id, dept_id](r1 ⋈ r4);\none := π[project_id](pd) − π[project_id](σ[dept_id ≠ dept_other](pd ⋈ ρ[dept_other=dept_id](pd)));\nno_child := π[emp_id](r4) − π[emp_id](r5);\nπ[title]((one − π[project_id](r4 ⋈ no_child)) ⋈ r3)",
+    "explanation": "Чтобы проверить условие для всех, исключите проект целиком, если у хотя бы одного участника отсутствуют дети.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-one-child",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Разные отделы, по одному ребёнку",
+    "prompt": "Выведите номера проектов, где есть сотрудники хотя бы из двух отделов и у каждого участника ровно один ребёнок.",
+    "output": [
+      "project_id"
+    ],
+    "answer": "pd := π[project_id, dept_id](r1 ⋈ r4);\none_child := π[emp_id](r5) − π[emp_id](σ[child_name ≠ child_other](r5 ⋈ ρ[child_other=child_name, year_other=birth_year](r5)));\nbad := π[emp_id](r4) − one_child;\nπ[project_id](σ[dept_id ≠ dept_other](pd ⋈ ρ[dept_other=dept_id](pd))) − π[project_id](r4 ⋈ bad)",
+    "explanation": "Самосоединение находит проекты с разными отделами. Затем исключите проекты, где хотя бы один участник имеет ноль или несколько детей.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-all-departments",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Все отделы и должности",
+    "prompt": "Выведите названия проектов, в которых есть сотрудники каждого отдела из r1 и каждой должности из r2.",
+    "output": [
+      "title"
+    ],
+    "answer": "depts := π[project_id, dept_id](r1 ⋈ r4) ÷ π[dept_id](r1);\njobs := π[project_id, job](r1 ⋈ r4) ÷ π[job](r2);\nπ[title]((depts ∩ jobs) ⋈ r3)",
+    "explanation": "Здесь нужны два независимых покрытия: все отделы и все должности. Пересеките результаты делений.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-every-project",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Участники всех проектов",
+    "prompt": "Выведите номера сотрудников, которые участвуют во всех проектах из r3 и имеют ребёнка.",
+    "output": [
+      "emp_id"
+    ],
+    "answer": "(π[emp_id, project_id](r4) ÷ π[project_id](r3)) ∩ π[emp_id](r5)",
+    "explanation": "Деление проверяет каждый проект из каталога, пересечение оставляет сотрудников с детьми.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-several-projects",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Несколько проектов без детей",
+    "prompt": "Выведите ФИО сотрудников без детей, участвующих не менее чем в двух проектах.",
+    "output": [
+      "full_name"
+    ],
+    "answer": "multi := π[emp_id](σ[project_id ≠ project_other](r4 ⋈ ρ[project_other=project_id](r4)));\nπ[full_name]((multi − π[emp_id](r5)) ⋈ r1)",
+    "explanation": "Самосоединение по emp_id с разными project_id даёт участников нескольких проектов. Затем исключите сотрудников с детьми.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-one-project",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Ровно один проект",
+    "prompt": "Выведите должности сотрудников без детей, которые работают ровно в одном проекте.",
+    "output": [
+      "job"
+    ],
+    "answer": "one := π[emp_id](r4) − π[emp_id](σ[project_id ≠ project_other](r4 ⋈ ρ[project_other=project_id](r4)));\nπ[job]((one − π[emp_id](r5)) ⋈ r1)",
+    "explanation": "Начните с участников r4, чтобы сотрудники без проектов не считались. Исключите участие в нескольких проектах и наличие детей.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-department-coverage",
+    "kind": "ra",
+    "dataset": "projects",
+    "title": "Отделы с полным охватом",
+    "prompt": "Выведите номера отделов, где представлены все должности из r2 и сотрудники отдела в совокупности участвуют во всех проектах из r3.",
+    "output": [
+      "dept_id"
+    ],
+    "answer": "jobs := π[dept_id, job](r1) ÷ π[job](r2);\nprojects := π[dept_id, project_id](r1 ⋈ r4) ÷ π[project_id](r3);\njobs ∩ projects",
+    "explanation": "Два деления дают отделы с полным охватом должностей и проектов. Нужны отделы из обоих результатов.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-doctors",
+    "kind": "ra",
+    "dataset": "clinic",
+    "title": "Приёмы из районов без поликлиник",
+    "prompt": "Выведите ФИО врачей, которые провели хотя бы один приём и принимали только пациентов из районов без поликлиник.",
+    "output": [
+      "doctor_name"
+    ],
+    "answer": "local := π[patient_id](patients ⋈ π[district](clinics));\nbad := π[doctor_id](visits ⋈ local);\nπ[doctor_name]((π[doctor_id](visits) − bad) ⋈ doctors)",
+    "explanation": "Начните с врачей с приёмами. Врач, принявший хотя бы одного пациента из района с поликлиникой, должен быть исключён.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-diagnoses",
+    "kind": "ra",
+    "dataset": "clinic",
+    "title": "Дни со всеми диагнозами",
+    "prompt": "Выведите даты приёмов, в которые встретился каждый диагноз, когда-либо записанный в visits.",
+    "output": [
+      "day"
+    ],
+    "answer": "π[day, diagnosis](visits) ÷ π[diagnosis](visits)",
+    "explanation": "Деление возвращает даты, которым соответствуют все диагнозы из делителя.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-athletes",
+    "kind": "ra",
+    "dataset": "sports",
+    "title": "Спортсмены в заданном городе",
+    "prompt": "Выведите ФИО пловцов команды с team_id = 1, если команда выступала в Казани.",
+    "output": [
+      "full_name"
+    ],
+    "answer": "π[full_name](σ[sport = 'плавание' ∧ team_id = 1](athletes) ⋈ π[team_id](σ[city = 'Казань'](events)))",
+    "explanation": "Сначала получите номера команд, выступавших в Казани. Соедините с участниками, отобранными по виду спорта и номеру команды.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-home-city",
+    "kind": "ra",
+    "dataset": "sports",
+    "title": "Выступали только дома",
+    "prompt": "Выведите названия команд, которые выступали хотя бы раз и всегда выступали в своём городе.",
+    "output": [
+      "team_name"
+    ],
+    "answer": "bad := π[team_id](σ[home_city ≠ city](teams ⋈ events));\nπ[team_name]((π[team_id](events) − bad) ⋈ teams)",
+    "explanation": "Разность убирает команды, у которых было хотя бы одно выездное выступление.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-inactive-teams",
+    "kind": "ra",
+    "dataset": "sports",
+    "title": "Без выступлений",
+    "prompt": "Выведите названия команд, не принимавших участия ни в одном соревновании.",
+    "output": [
+      "team_name"
+    ],
+    "answer": "π[team_name]((π[team_id](teams) − π[team_id](events)) ⋈ teams)",
+    "explanation": "Вычитайте номера команд. Названия могут совпадать у разных команд.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-coaches",
+    "kind": "ra",
+    "dataset": "sports",
+    "title": "Выступления во всех городах",
+    "prompt": "Выведите ФИО тренеров команд, выступавших во всех городах, перечисленных в events.",
+    "output": [
+      "coach"
+    ],
+    "answer": "π[coach]((π[team_id, city](events) ÷ π[city](events)) ⋈ teams)",
+    "explanation": "Деление выделяет команды, покрывающие весь набор городов.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-same-name",
+    "kind": "ra",
+    "dataset": "sports",
+    "title": "Одноимённые команды",
+    "prompt": "Выведите ФИО тренеров команд с одинаковыми названиями из разных городов.",
+    "output": [
+      "coach"
+    ],
+    "answer": "others := ρ[other_city=home_city](π[team_name, home_city](teams));\nπ[coach](σ[home_city ≠ other_city](teams ⋈ others))",
+    "explanation": "Переименуйте город во второй копии, чтобы естественное соединение шло только по названию.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-home-stadium",
+    "kind": "ra",
+    "dataset": "sports",
+    "title": "Неоднократно на своём стадионе",
+    "prompt": "Выведите ФИО участников команд, которые выступали не менее двух раз и всегда на своём стадионе в своём городе.",
+    "output": [
+      "full_name"
+    ],
+    "answer": "e := π[team_id, event_id](events);\nmulti := π[team_id](σ[event_id ≠ other_event](e ⋈ ρ[other_event=event_id](e)));\nbad := π[team_id](σ[stadium ≠ home_stadium ∨ city ≠ home_city](teams ⋈ events));\nπ[full_name]((multi − bad) ⋈ athletes)",
+    "explanation": "Найдите команды с двумя разными соревнованиями, затем исключите выезд в другой город или на другой стадион.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-one-event",
+    "kind": "ra",
+    "dataset": "sports",
+    "title": "Только одно соревнование",
+    "prompt": "Выведите названия команд, которые участвовали ровно в одном соревновании.",
+    "output": [
+      "team_name"
+    ],
+    "answer": "e := π[team_id, event_id](events);\nmulti := π[team_id](σ[event_id ≠ other_event](e ⋈ ρ[other_event=event_id](e)));\nπ[team_name]((π[team_id](e) − multi) ⋈ teams)",
+    "explanation": "Исключите команды с парой разных соревнований из множества уже выступавших команд.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-october",
+    "kind": "ra",
+    "dataset": "schools",
+    "title": "Школы Октябрьского района",
+    "prompt": "Выведите ФИО учащихся школ Октябрьского района. Район проживания учащегося может отличаться.",
+    "output": [
+      "full_name"
+    ],
+    "answer": "π[full_name](pupils ⋈ σ[school_district = 'Октябрьский'](schools))",
+    "explanation": "Фильтр относится к школе. После отбора школ соедините их с учениками по school_id.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-one-school",
+    "kind": "ra",
+    "dataset": "schools",
+    "title": "Дисциплина одной школы",
+    "prompt": "Выведите номера школ и дисциплины, которые изучаются только в одной школе.",
+    "output": [
+      "school_id",
+      "subject"
+    ],
+    "answer": "s := π[school_id, subject](subjects);\nmulti := π[subject](σ[school_id ≠ other_school](s ⋈ ρ[other_school=school_id](s)));\ns − (s ⋈ multi)",
+    "explanation": "Сравнивайте номера школ, а не классы. Исключите все строки по дисциплинам, которые встречаются в нескольких школах.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-all-schools",
+    "kind": "ra",
+    "dataset": "schools",
+    "title": "Общие школьные дисциплины",
+    "prompt": "Выведите дисциплины, которые изучаются во всех школах из schools.",
+    "output": [
+      "subject"
+    ],
+    "answer": "π[subject, school_id](subjects) ÷ π[school_id](schools)",
+    "explanation": "Делитель берётся из полного списка школ, даже если у школы нет строк в subjects.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-school-home",
+    "kind": "ra",
+    "dataset": "schools",
+    "title": "Все ученики живут рядом",
+    "prompt": "Выведите номера школ, где есть хотя бы один учащийся и каждый учащийся проживает в районе этой школы.",
+    "output": [
+      "school_id"
+    ],
+    "answer": "π[school_id](pupils) − π[school_id](σ[district ≠ school_district](pupils ⋈ schools))",
+    "explanation": "Начните со школ с учениками. Исключите школы, где найден хотя бы один ученик из другого района.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-no-school",
+    "kind": "ra",
+    "dataset": "schools",
+    "title": "Районы без школ",
+    "prompt": "Выведите районы, где живут учащиеся, но нет ни одной школы.",
+    "output": [
+      "district"
+    ],
+    "answer": "π[district](pupils) − ρ[district=school_district](π[school_district](schools))",
+    "explanation": "Перед разностью переименуйте school_district в district, чтобы схемы операндов совпали.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-namesakes",
+    "kind": "ra",
+    "dataset": "schools",
+    "title": "Однофамильцы из разных районов",
+    "prompt": "Выведите ФИО учащихся, у которых есть однофамилец из другого района.",
+    "output": [
+      "full_name"
+    ],
+    "answer": "x := ρ[other_district=district](π[surname, district](pupils));\nπ[full_name](σ[district ≠ other_district](pupils ⋈ x))",
+    "explanation": "Соедините копии по фамилии и проверьте различие районов. Это также исключит сравнение ученика с самим собой.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-pupils-without-school",
+    "kind": "ra",
+    "dataset": "schools",
+    "title": "Ученики из районов без школ",
+    "prompt": "Выведите ФИО учащихся, проживающих в районах без школ.",
+    "output": [
+      "full_name"
+    ],
+    "answer": "districts := π[district](pupils) − ρ[district=school_district](π[school_district](schools));\nπ[full_name](pupils ⋈ districts)",
+    "explanation": "Сначала найдите районы без школ, затем верните учащихся из этих районов.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "ra-city-union",
+    "kind": "ra",
+    "dataset": "sports",
+    "title": "Города команд и соревнований",
+    "prompt": "Выведите все города, которые встречаются как город команды или город соревнования.",
+    "output": [
+      "city"
+    ],
+    "answer": "ρ[city=home_city](π[home_city](teams)) ∪ π[city](events)",
+    "explanation": "Переименуйте атрибут города команды и объедините два множества.",
+    "source": "Дополнительная задача",
+    "ordered": false
+  },
+  {
+    "id": "ra-sport-cartesian",
+    "kind": "ra",
+    "dataset": "sports",
+    "title": "Команды и варианты выезда",
+    "prompt": "Для каждой команды выведите её номер и каждый город соревнований, отличный от домашнего города команды.",
+    "output": [
+      "team_id",
+      "city"
+    ],
+    "answer": "π[team_id, city](σ[home_city ≠ city](π[team_id, home_city](teams) × π[city](events)))",
+    "explanation": "Декартово произведение даёт все пары. Отбор исключает домашний город.",
+    "source": "Дополнительная задача",
+    "ordered": false
+  },
+  {
+    "id": "sql-same-city",
+    "kind": "sql",
+    "dataset": "suppliers",
+    "title": "Поставщики из того же города",
+    "prompt": "Выведите номера поставщиков из того же города, что и поставщик № 1. Включите самого поставщика № 1.",
+    "output": [
+      "supplier_id"
+    ],
+    "answer": "SELECT supplier_id FROM suppliers WHERE city = (SELECT city FROM suppliers WHERE supplier_id = 1)",
+    "explanation": "Подзапрос возвращает один город. Подойдёт и самосоединение поставщиков по городу.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-shared-products",
+    "kind": "sql",
+    "dataset": "suppliers",
+    "title": "Общие продукты",
+    "prompt": "Выведите без повторов номера поставщиков, у которых есть хотя бы один продукт из ассортимента поставщика № 1. Включите поставщика № 1, если у него есть поставки.",
+    "output": [
+      "supplier_id"
+    ],
+    "answer": "SELECT DISTINCT supplier_id FROM supplies WHERE product_id IN (SELECT product_id FROM supplies WHERE supplier_id = 1)",
+    "explanation": "Сравнивайте product_id. DISTINCT убирает повторы, когда у поставщика несколько общих продуктов или поставок.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-shared-days",
+    "kind": "sql",
+    "dataset": "suppliers",
+    "title": "Совпадающие даты",
+    "prompt": "Выведите без повторов номера поставщиков, у которых хотя бы одна дата поставки совпадает с датой поставки поставщика № 1. Поставщика № 1 включайте.",
+    "output": [
+      "supplier_id"
+    ],
+    "answer": "SELECT DISTINCT supplier_id FROM supplies WHERE shipped IN (SELECT shipped FROM supplies WHERE supplier_id = 1)",
+    "explanation": "Внутренний запрос строит набор дат. При JOIN тоже понадобится убрать повторы.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-same-price",
+    "kind": "sql",
+    "dataset": "suppliers",
+    "title": "Совпадающая цена",
+    "prompt": "Выведите без повторов номера поставщиков, поставлявших продукт № 10 хотя бы по одной из цен поставщика № 1 для того же продукта. Поставщика № 1 включайте.",
+    "output": [
+      "supplier_id"
+    ],
+    "answer": "SELECT DISTINCT supplier_id FROM supplies WHERE product_id = 10 AND price IN (SELECT price FROM supplies WHERE supplier_id = 1 AND product_id = 10)",
+    "explanation": "Поставщик может поставлять товар по нескольким ценам. Используйте IN или EXISTS, а номер продукта фильтруйте с обеих сторон.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-supplier-none",
+    "kind": "sql",
+    "dataset": "suppliers",
+    "title": "Без поставок",
+    "prompt": "Выведите номера поставщиков, у которых отсутствуют поставки.",
+    "output": [
+      "supplier_id"
+    ],
+    "answer": "SELECT s.supplier_id FROM suppliers s WHERE NOT EXISTS (SELECT 1 FROM supplies p WHERE p.supplier_id = s.supplier_id)",
+    "explanation": "NOT EXISTS проверяет отсутствие строк для каждого поставщика.",
+    "source": "Дополнительная задача",
+    "ordered": false
+  },
+  {
+    "id": "sql-supplier-total",
+    "kind": "sql",
+    "dataset": "suppliers",
+    "title": "Объём поставок",
+    "prompt": "Выведите номер поставщика и суммарное количество товара для поставщиков с объёмом строго больше 25 единиц. Столбцы: номер, объём.",
+    "output": [
+      "supplier_id",
+      "total"
+    ],
+    "answer": "SELECT supplier_id, SUM(quantity) FROM supplies GROUP BY supplier_id HAVING SUM(quantity) > 25",
+    "explanation": "Группируйте по поставщику и проверяйте сумму через HAVING.",
+    "source": "Дополнительная задача",
+    "ordered": false
+  },
+  {
+    "id": "sql-students-count",
+    "kind": "sql",
+    "dataset": "students",
+    "title": "Поступившие за год",
+    "prompt": "Выведите количество студентов, поступивших в 2024 году.",
+    "output": [
+      "count"
+    ],
+    "answer": "SELECT COUNT(*) FROM students WHERE admission_year = 2024",
+    "explanation": "WHERE выбирает строки указанного года. COUNT(*) считает оставшиеся строки.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-students-avg",
+    "kind": "sql",
+    "dataset": "students",
+    "title": "Годы с высоким средним баллом",
+    "prompt": "Выведите ФИО всех студентов, поступивших в годы со средним баллом строго больше 245. Сохраняйте по строке на студента.",
+    "output": [
+      "full_name"
+    ],
+    "answer": "SELECT full_name FROM students WHERE admission_year IN (SELECT admission_year FROM students GROUP BY admission_year HAVING AVG(score) > 245)",
+    "explanation": "Фильтр по среднему относится к группе года. Во внешнем запросе отберите всех студентов этих лет, даже с низким индивидуальным баллом.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-students-no-session",
+    "kind": "sql",
+    "dataset": "students",
+    "title": "Фамилия и отсутствие сессии",
+    "prompt": "Выведите только фамилии студентов, у которых вторая буква фамилии — строчная «о» и не было ни одной сессии. Фамилия — первое слово поля full_name. Сохраняйте по строке на студента.",
+    "output": [
+      "surname"
+    ],
+    "answer": "SELECT split_part(full_name, ' ', 1) FROM students s WHERE full_name LIKE '_о%' AND NOT EXISTS (SELECT 1 FROM sessions x WHERE x.student_id = s.student_id)",
+    "explanation": "В LIKE символ _ обозначает ровно один символ. Отсутствие сессии проверяется по student_id, а split_part извлекает фамилию.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-students-cohort-size",
+    "kind": "sql",
+    "dataset": "students",
+    "title": "Год с обычным размером набора",
+    "prompt": "Выведите годы, когда число поступивших точно равно среднему числу поступивших по представленным годам.",
+    "output": [
+      "admission_year"
+    ],
+    "answer": "WITH counts AS (SELECT admission_year, COUNT(*) AS n FROM students GROUP BY admission_year) SELECT admission_year FROM counts WHERE n = (SELECT AVG(n) FROM counts)",
+    "explanation": "Сначала посчитайте студентов по каждому году, затем найдите среднее этих количеств.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-students-250",
+    "kind": "sql",
+    "dataset": "students",
+    "title": "Ровно двое с баллом 250",
+    "prompt": "Выведите годы, в каждом из которых поступили ровно два студента с баллом 250.",
+    "output": [
+      "admission_year"
+    ],
+    "answer": "SELECT admission_year FROM students WHERE score = 250 GROUP BY admission_year HAVING COUNT(*) = 2",
+    "explanation": "Сначала фильтруйте балл, затем считайте отобранные строки по годам.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-students-reports",
+    "kind": "sql",
+    "dataset": "students",
+    "title": "Больше всего докладов",
+    "prompt": "Выведите ФИО всех студентов с максимальным положительным количеством докладов. При равенстве включите всех лидеров.",
+    "output": [
+      "full_name"
+    ],
+    "answer": "WITH counts AS (SELECT student_id, COUNT(*) AS n FROM reports GROUP BY student_id) SELECT s.full_name FROM students s JOIN counts c USING (student_id) WHERE n = (SELECT MAX(n) FROM counts)",
+    "explanation": "COUNT считает доклады, а не секции. Сравнение с максимумом сохраняет всех студентов с одинаковым результатом.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-students-fee",
+    "kind": "sql",
+    "dataset": "students",
+    "title": "Наибольшая сумма оплаты",
+    "prompt": "Выведите все годы, в которых суммарная оплата максимальна.",
+    "output": [
+      "admission_year"
+    ],
+    "answer": "WITH totals AS (SELECT admission_year, SUM(fee) AS total FROM students GROUP BY admission_year) SELECT admission_year FROM totals WHERE total = (SELECT MAX(total) FROM totals)",
+    "explanation": "Сначала суммируйте оплаты по годам. Сравнение с максимальной суммой сохраняет годы с одинаковым результатом.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-sort",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Заказчики России и Латвии",
+    "prompt": "Выведите страну и имя каждого заказчика из России или Латвии, у которого в заказах есть хотя бы одна позиция. Уберите повторы. Отсортируйте по стране, затем по имени по возрастанию. Учебная база использует COLLATE \"C\" по умолчанию.",
+    "output": [
+      "country",
+      "name"
+    ],
+    "answer": "SELECT DISTINCT country, name FROM customers c JOIN orders o USING (customer_id) JOIN items i USING (order_id) WHERE country IN ('Россия', 'Латвия') ORDER BY country, name",
+    "explanation": "Соединение с items исключает заказы без позиций. DISTINCT убирает повторы, ORDER BY задаёт два ключа сортировки.",
+    "source": "По учебным материалам",
+    "ordered": true
+  },
+  {
+    "id": "sql-order-product-range",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Коды товаров от 1 до 10",
+    "prompt": "Выведите без повторов страны поставщиков, в чьих заказах есть товары с кодами от 1 до 10 включительно.",
+    "output": [
+      "vendor_country"
+    ],
+    "answer": "SELECT DISTINCT vendor_country FROM vendors JOIN orders USING (vendor_id) JOIN items USING (order_id) WHERE product_id BETWEEN 1 AND 10",
+    "explanation": "BETWEEN включает обе границы. Связь между поставщиком и товаром проходит через orders.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-country",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Заказы по странам",
+    "prompt": "Выведите страну заказчика и число заказов из этой страны. Включите страны с нулём заказов, если в них есть заказчики. Учитывайте заказы без позиций.",
+    "output": [
+      "country",
+      "total"
+    ],
+    "answer": "SELECT country, COUNT(o.order_id) FROM customers c LEFT JOIN orders o USING (customer_id) GROUP BY country",
+    "explanation": "LEFT JOIN сохраняет страны без заказов. COUNT(o.order_id) игнорирует NULL, поэтому даёт ноль для таких стран.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-none",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Заказчики без покупок",
+    "prompt": "Выведите номера заказчиков, у которых отсутствуют заказы с позициями.",
+    "output": [
+      "customer_id"
+    ],
+    "answer": "SELECT customer_id FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o JOIN items i USING (order_id) WHERE o.customer_id = c.customer_id)",
+    "explanation": "Заказ без позиций сам по себе не считается покупкой.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-one-kind",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Только один вид товара",
+    "prompt": "Выведите номера заказчиков, купивших ровно один вид товара. Число покупок этого товара не ограничено.",
+    "output": [
+      "customer_id"
+    ],
+    "answer": "SELECT customer_id FROM orders JOIN items USING (order_id) GROUP BY customer_id HAVING COUNT(DISTINCT product_id) = 1",
+    "explanation": "Считайте различные product_id, а не строки заказа.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-peer",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Товары заданного заказчика",
+    "prompt": "Выведите номера других заказчиков, которые купили хотя бы один товар, купленный заказчиком № 1. Каждый номер выведите один раз.",
+    "output": [
+      "customer_id"
+    ],
+    "answer": "SELECT DISTINCT customer_id FROM orders JOIN items USING (order_id) WHERE customer_id <> 1 AND product_id IN (SELECT product_id FROM orders JOIN items USING (order_id) WHERE customer_id = 1)",
+    "explanation": "Подзапрос вычисляет ассортимент заказчика № 1. Во внешнем запросе его самого нужно исключить.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-quantity",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Строго между 40 и 100",
+    "prompt": "Выведите номера заказчиков, у которых хотя бы одна позиция заказа содержит больше 40 и меньше 100 единиц товара. Каждый номер выведите один раз.",
+    "output": [
+      "customer_id"
+    ],
+    "answer": "SELECT DISTINCT customer_id FROM orders JOIN items USING (order_id) WHERE quantity > 40 AND quantity < 100",
+    "explanation": "Фильтруйте отдельные позиции. Обе границы исключены.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-not-shipped",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Неотгруженные позиции",
+    "prompt": "Выведите номер заказа и код товара для всех позиций без даты отгрузки. Сохраняйте повторы.",
+    "output": [
+      "order_id",
+      "product_id"
+    ],
+    "answer": "SELECT order_id, product_id FROM items WHERE shipped IS NULL",
+    "explanation": "Проверка NULL выполняется через IS NULL. DISTINCT уберёт допустимые повторы.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-shipped",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Заказы отгружены целиком",
+    "prompt": "Выведите номера заказов, в которых есть хотя бы одна позиция и каждая позиция отгружена.",
+    "output": [
+      "order_id"
+    ],
+    "answer": "SELECT order_id FROM items GROUP BY order_id HAVING COUNT(*) = COUNT(shipped)",
+    "explanation": "COUNT(shipped) не считает NULL. Если счётчики совпадают, дата отгрузки есть во всех позициях этой группы.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-cost",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Стоимость позиций",
+    "prompt": "Выведите номер заказа, код товара и стоимость позиции (количество × цена). Исключите позиции с неизвестной ценой. Сохраняйте повторы.",
+    "output": [
+      "order_id",
+      "product_id",
+      "total"
+    ],
+    "answer": "SELECT order_id, product_id, quantity * price FROM items WHERE price IS NOT NULL",
+    "explanation": "Умножайте цену на количество. Для проверки неизвестной цены используйте IS NOT NULL.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-prices",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Минимальная, максимальная и средняя цена",
+    "prompt": "Выведите минимальную, максимальную и среднюю известную цену по всем позициям. Верните одну строку и три столбца в указанном порядке.",
+    "output": [
+      "min",
+      "max",
+      "avg"
+    ],
+    "answer": "SELECT MIN(price), MAX(price), AVG(price) FROM items",
+    "explanation": "Агрегаты автоматически игнорируют NULL. Среднее считается по строкам, включая повторы.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-month",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Мартовские отгрузки",
+    "prompt": "Выведите без повторов коды товаров, отгруженных в марте 2025 года.",
+    "output": [
+      "product_id"
+    ],
+    "answer": "SELECT DISTINCT product_id FROM items WHERE shipped >= DATE '2025-03-01' AND shipped < DATE '2025-04-01'",
+    "explanation": "Даты удобно задавать полуоткрытым интервалом. NULL не проходит фильтр.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "sql-order-rank",
+    "kind": "sql",
+    "dataset": "orders",
+    "title": "Поставщики с максимумом заказов",
+    "prompt": "Выведите всех поставщиков с наибольшим количеством заказов среди поставщиков, у которых есть заказы. Верните только номера поставщиков.",
+    "output": [
+      "vendor_id"
+    ],
+    "answer": "WITH counts AS (SELECT vendor_id, COUNT(*) AS n FROM orders GROUP BY vendor_id) SELECT vendor_id FROM counts WHERE n = (SELECT MAX(n) FROM counts)",
+    "explanation": "Группируйте orders по поставщику. LIMIT 1 теряет лидеров с таким же количеством заказов.",
+    "source": "По учебным материалам",
+    "ordered": false
+  },
+  {
+    "id": "bcnf-visit",
+    "kind": "bcnf",
+    "title": "Пациенты, врачи и приёмы",
+    "attrs": [
+      "visit_id",
+      "policy",
+      "surname",
+      "address",
+      "doctor_id",
+      "doctor_name",
+      "specialty",
+      "day",
+      "diagnosis",
+      "prescription"
+    ],
+    "fds": [
+      {
+        "from": [
+          "policy"
+        ],
+        "to": [
+          "surname",
+          "address"
+        ]
+      },
+      {
+        "from": [
+          "doctor_id"
+        ],
+        "to": [
+          "doctor_name",
+          "specialty"
+        ]
+      },
+      {
+        "from": [
+          "visit_id"
+        ],
+        "to": [
+          "policy",
+          "doctor_id",
+          "day",
+          "diagnosis",
+          "prescription"
+        ]
+      }
+    ],
+    "answer": "Patient(policy, surname, address)\nDoctor(doctor_id, doctor_name, specialty)\nVisit(visit_id, policy, doctor_id, day, diagnosis, prescription)",
+    "explanation": "Полис определяет данные пациента, идентификатор врача — данные врача, номер приёма — остальные сведения о посещении.",
+    "source": "По учебным материалам",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-procedures",
+    "kind": "bcnf",
+    "title": "Процедуры по записи",
+    "attrs": [
+      "visit_id",
+      "policy",
+      "surname",
+      "address",
+      "doctor_id",
+      "doctor_name",
+      "specialty",
+      "admit",
+      "diagnosis",
+      "treatment",
+      "discharge",
+      "procedure",
+      "done"
+    ],
+    "fds": [
+      {
+        "from": [
+          "policy"
+        ],
+        "to": [
+          "surname",
+          "address"
+        ]
+      },
+      {
+        "from": [
+          "doctor_id"
+        ],
+        "to": [
+          "doctor_name",
+          "specialty"
+        ]
+      },
+      {
+        "from": [
+          "visit_id"
+        ],
+        "to": [
+          "policy",
+          "doctor_id",
+          "admit",
+          "diagnosis",
+          "treatment",
+          "discharge"
+        ]
+      },
+      {
+        "from": [
+          "visit_id",
+          "procedure"
+        ],
+        "to": [
+          "done"
+        ]
+      }
+    ],
+    "answer": "Patient(policy, surname, address)\nDoctor(doctor_id, doctor_name, specialty)\nVisit(visit_id, policy, doctor_id, admit, diagnosis, treatment, discharge)\nProcedure(visit_id, procedure, done)",
+    "explanation": "Отметка выполнения относится к процедуре в конкретном посещении. Ключ исходного отношения — пара visit_id, procedure.",
+    "source": "По учебным материалам",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-delivery",
+    "kind": "bcnf",
+    "title": "Детали и поставки",
+    "attrs": [
+      "supplier_id",
+      "supplier_name",
+      "supplier_address",
+      "part_id",
+      "description",
+      "material",
+      "client_id",
+      "client_address",
+      "phone",
+      "quantity",
+      "delivery_date",
+      "price"
+    ],
+    "fds": [
+      {
+        "from": [
+          "supplier_id"
+        ],
+        "to": [
+          "supplier_name",
+          "supplier_address"
+        ]
+      },
+      {
+        "from": [
+          "part_id"
+        ],
+        "to": [
+          "description",
+          "material"
+        ]
+      },
+      {
+        "from": [
+          "client_id"
+        ],
+        "to": [
+          "client_address",
+          "phone"
+        ]
+      },
+      {
+        "from": [
+          "supplier_id",
+          "part_id",
+          "client_id",
+          "delivery_date"
+        ],
+        "to": [
+          "quantity",
+          "price"
+        ]
+      }
+    ],
+    "answer": "Supplier(supplier_id, supplier_name, supplier_address)\nPart(part_id, description, material)\nClient(client_id, client_address, phone)\nDelivery(supplier_id, part_id, client_id, delivery_date, quantity, price)",
+    "explanation": "Дата входит в ключ поставки, поэтому поставки одной детали тому же клиенту в разные даты могут иметь разные параметры.",
+    "source": "По учебным материалам",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-films",
+    "kind": "bcnf",
+    "title": "Фильмы, студии и жанры",
+    "attrs": [
+      "film_id",
+      "title",
+      "studio",
+      "director",
+      "country",
+      "filmmaker",
+      "film_count",
+      "length",
+      "genre",
+      "genre_description"
+    ],
+    "fds": [
+      {
+        "from": [
+          "film_id"
+        ],
+        "to": [
+          "title",
+          "studio",
+          "filmmaker",
+          "length",
+          "genre"
+        ]
+      },
+      {
+        "from": [
+          "studio"
+        ],
+        "to": [
+          "director",
+          "country"
+        ]
+      },
+      {
+        "from": [
+          "filmmaker"
+        ],
+        "to": [
+          "film_count"
+        ]
+      },
+      {
+        "from": [
+          "genre"
+        ],
+        "to": [
+          "genre_description"
+        ]
+      }
+    ],
+    "answer": "Film(film_id, title, studio, filmmaker, length, genre)\nStudio(studio, director, country)\nFilmmaker(filmmaker, film_count)\nGenre(genre, genre_description)",
+    "explanation": "Данные студии определяются студией, данные жанра — жанром. Их хранение вместе с фильмом даёт зависимости от неключевых атрибутов.",
+    "source": "По учебным материалам",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-training",
+    "kind": "bcnf",
+    "title": "Учебные часы",
+    "attrs": [
+      "record_id",
+      "student_id",
+      "surname",
+      "group_id",
+      "faculty",
+      "year",
+      "specialty",
+      "department",
+      "discipline",
+      "class_type",
+      "hours"
+    ],
+    "fds": [
+      {
+        "from": [
+          "record_id"
+        ],
+        "to": [
+          "student_id",
+          "surname",
+          "group_id"
+        ]
+      },
+      {
+        "from": [
+          "group_id"
+        ],
+        "to": [
+          "faculty",
+          "year",
+          "specialty",
+          "department"
+        ]
+      },
+      {
+        "from": [
+          "discipline",
+          "class_type"
+        ],
+        "to": [
+          "hours"
+        ]
+      }
+    ],
+    "answer": "Student(record_id, student_id, surname, group_id)\nAcademicGroup(group_id, faculty, year, specialty, department)\nHours(discipline, class_type, hours)\nStudy(record_id, discipline, class_type)",
+    "explanation": "Отношение Study связывает студента с дисциплиной и типом занятия. Без него невозможно восстановить исходные сочетания.",
+    "source": "По учебным материалам",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-grades",
+    "kind": "bcnf",
+    "title": "Ведомость оценок",
+    "attrs": [
+      "record_id",
+      "full_name",
+      "group_id",
+      "faculty",
+      "semester",
+      "subject",
+      "grade",
+      "teacher",
+      "assessment_type"
+    ],
+    "fds": [
+      {
+        "from": [
+          "record_id"
+        ],
+        "to": [
+          "full_name",
+          "group_id"
+        ]
+      },
+      {
+        "from": [
+          "group_id"
+        ],
+        "to": [
+          "faculty"
+        ]
+      },
+      {
+        "from": [
+          "subject"
+        ],
+        "to": [
+          "assessment_type"
+        ]
+      },
+      {
+        "from": [
+          "record_id",
+          "subject",
+          "semester"
+        ],
+        "to": [
+          "grade",
+          "teacher"
+        ]
+      }
+    ],
+    "answer": "Student(record_id, full_name, group_id)\nAcademicGroup(group_id, faculty)\nSubject(subject, assessment_type)\nGrade(record_id, subject, semester, grade, teacher)",
+    "explanation": "Выделите зависимости от номера книжки, группы и предмета. Оценка и преподаватель относятся к сочетанию студента, предмета и семестра.",
+    "source": "По учебным материалам",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-factory",
+    "kind": "bcnf",
+    "title": "Заводы и детали",
+    "attrs": [
+      "factory_id",
+      "factory_name",
+      "shop",
+      "part_id",
+      "material",
+      "description",
+      "day"
+    ],
+    "fds": [
+      {
+        "from": [
+          "factory_id"
+        ],
+        "to": [
+          "factory_name"
+        ]
+      },
+      {
+        "from": [
+          "part_id"
+        ],
+        "to": [
+          "material",
+          "description"
+        ]
+      },
+      {
+        "from": [
+          "factory_id",
+          "part_id"
+        ],
+        "to": [
+          "shop",
+          "day"
+        ]
+      }
+    ],
+    "answer": "Factory(factory_id, factory_name)\nPart(part_id, material, description)\nProduction(factory_id, part_id, shop, day)",
+    "explanation": "Ключ исходного отношения — пара factory_id и part_id. Сведения о заводе и детали зависят каждые от части ключа.",
+    "source": "По учебным материалам",
+    "preserve": true,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь. Сохраните все заданные функциональные зависимости."
+  },
+  {
+    "id": "bcnf-ratings",
+    "kind": "bcnf",
+    "title": "Фильмы, актёры и оценки",
+    "attrs": [
+      "film_id",
+      "title",
+      "genre",
+      "studio",
+      "release_day",
+      "director",
+      "film_count",
+      "length",
+      "actor",
+      "birth_day",
+      "role_count",
+      "role",
+      "user_id",
+      "rating"
+    ],
+    "fds": [
+      {
+        "from": [
+          "film_id"
+        ],
+        "to": [
+          "title",
+          "genre",
+          "studio",
+          "release_day",
+          "director",
+          "length"
+        ]
+      },
+      {
+        "from": [
+          "director"
+        ],
+        "to": [
+          "film_count"
+        ]
+      },
+      {
+        "from": [
+          "actor"
+        ],
+        "to": [
+          "birth_day",
+          "role_count"
+        ]
+      },
+      {
+        "from": [
+          "film_id",
+          "actor"
+        ],
+        "to": [
+          "role"
+        ]
+      },
+      {
+        "from": [
+          "film_id",
+          "user_id"
+        ],
+        "to": [
+          "rating"
+        ]
+      }
+    ],
+    "answer": "Film(film_id, title, genre, studio, release_day, director, length)\nDirector(director, film_count)\nActor(actor, birth_day, role_count)\nCast(film_id, actor, role)\nRating(film_id, user_id, rating)\nFact(film_id, actor, user_id)",
+    "explanation": "Отношение Fact сохраняет исходные тройки. Из заданных функциональных зависимостей нельзя вывести, что каждая оценка сочетается с каждым актёром фильма.",
+    "source": "По учебным материалам",
+    "preserve": true,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь. Сохраните все заданные функциональные зависимости."
+  },
+  {
+    "id": "bcnf-warehouse",
+    "kind": "bcnf",
+    "title": "Контракты и склады",
+    "attrs": [
+      "supplier_id",
+      "supplier_name",
+      "supplier_address",
+      "warehouse_id",
+      "owner",
+      "warehouse_address",
+      "contract_id",
+      "day",
+      "product_id",
+      "price"
+    ],
+    "fds": [
+      {
+        "from": [
+          "supplier_id"
+        ],
+        "to": [
+          "supplier_name",
+          "supplier_address"
+        ]
+      },
+      {
+        "from": [
+          "warehouse_id"
+        ],
+        "to": [
+          "owner",
+          "warehouse_address"
+        ]
+      },
+      {
+        "from": [
+          "product_id"
+        ],
+        "to": [
+          "price"
+        ]
+      },
+      {
+        "from": [
+          "supplier_id",
+          "warehouse_id",
+          "product_id"
+        ],
+        "to": [
+          "contract_id",
+          "day"
+        ]
+      }
+    ],
+    "answer": "Supplier(supplier_id, supplier_name, supplier_address)\nWarehouse(warehouse_id, owner, warehouse_address)\nProduct(product_id, price)\nContract(supplier_id, warehouse_id, product_id, contract_id, day)",
+    "explanation": "Название и адрес поставщика, данные склада и цена товара зависят от собственных идентификаторов. Договор зависит от всей тройки.",
+    "source": "По учебным материалам",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-sports",
+    "kind": "bcnf",
+    "title": "Спортсмены и клубы",
+    "attrs": [
+      "athlete_id",
+      "name",
+      "birth",
+      "coach",
+      "qualification",
+      "years",
+      "athlete_sport",
+      "record",
+      "club",
+      "address",
+      "awards"
+    ],
+    "fds": [
+      {
+        "from": [
+          "athlete_id"
+        ],
+        "to": [
+          "name",
+          "birth",
+          "coach",
+          "athlete_sport",
+          "club",
+          "awards"
+        ]
+      },
+      {
+        "from": [
+          "coach"
+        ],
+        "to": [
+          "qualification",
+          "years"
+        ]
+      },
+      {
+        "from": [
+          "athlete_sport"
+        ],
+        "to": [
+          "record"
+        ]
+      },
+      {
+        "from": [
+          "club"
+        ],
+        "to": [
+          "address"
+        ]
+      }
+    ],
+    "answer": "Athlete(athlete_id, name, birth, coach, athlete_sport, club, awards)\nCoach(coach, qualification, years)\nSport(athlete_sport, record)\nClub(club, address)",
+    "explanation": "Квалификация и стаж зависят от тренера, рекорд — от вида спорта, адрес — от клуба. Зависимости явно заданы для адаптированной таблицы с фотографии.",
+    "source": "По учебным материалам",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-exam-schedule",
+    "kind": "bcnf",
+    "title": "Расписание экзаменов",
+    "attrs": [
+      "record_id",
+      "name",
+      "group_id",
+      "subject",
+      "teacher_id",
+      "teacher_name",
+      "department",
+      "room",
+      "day",
+      "time",
+      "grade"
+    ],
+    "fds": [
+      {
+        "from": [
+          "record_id"
+        ],
+        "to": [
+          "name",
+          "group_id"
+        ]
+      },
+      {
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "teacher_name",
+          "department"
+        ]
+      },
+      {
+        "from": [
+          "group_id",
+          "subject"
+        ],
+        "to": [
+          "teacher_id",
+          "room",
+          "day",
+          "time"
+        ]
+      },
+      {
+        "from": [
+          "record_id",
+          "subject"
+        ],
+        "to": [
+          "grade"
+        ]
+      }
+    ],
+    "answer": "Student(record_id, name, group_id)\nTeacher(teacher_id, teacher_name, department)\nSchedule(group_id, subject, teacher_id, room, day, time)\nGrade(record_id, subject, grade)",
+    "explanation": "У разных групп экзамен по одному предмету может иметь разное расписание. Для оценки достаточно пары студент–предмет при заданных зависимостях.",
+    "source": "По учебным материалам",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-library",
+    "kind": "bcnf",
+    "title": "Книги и выдачи",
+    "attrs": [
+      "loan_id",
+      "book_id",
+      "title",
+      "member_id",
+      "member_name",
+      "branch_id",
+      "address",
+      "loan_day"
+    ],
+    "fds": [
+      {
+        "from": [
+          "loan_id"
+        ],
+        "to": [
+          "book_id",
+          "member_id",
+          "branch_id",
+          "loan_day"
+        ]
+      },
+      {
+        "from": [
+          "book_id"
+        ],
+        "to": [
+          "title"
+        ]
+      },
+      {
+        "from": [
+          "member_id"
+        ],
+        "to": [
+          "member_name"
+        ]
+      },
+      {
+        "from": [
+          "branch_id"
+        ],
+        "to": [
+          "address"
+        ]
+      }
+    ],
+    "answer": "Book(book_id, title)\nMember(member_id, member_name)\nBranch(branch_id, address)\nLoan(loan_id, book_id, member_id, branch_id, loan_day)",
+    "explanation": "Разделите данные книги, читателя, филиала и конкретной выдачи.",
+    "source": "Дополнительная задача",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-overlap",
+    "kind": "bcnf",
+    "title": "Консультации студентов",
+    "attrs": [
+      "student",
+      "course",
+      "tutor"
+    ],
+    "fds": [
+      {
+        "from": [
+          "student",
+          "course"
+        ],
+        "to": [
+          "tutor"
+        ]
+      },
+      {
+        "from": [
+          "tutor"
+        ],
+        "to": [
+          "course"
+        ]
+      }
+    ],
+    "answer": "Tutor(tutor, course)\nAssignment(student, tutor)",
+    "explanation": "В исходном отношении tutor определяет course, но не студента. Два фрагмента соединяются без потерь; первоначальная зависимость от пары student, course в них не сохраняется.",
+    "source": "Дополнительная задача",
+    "preserve": false,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь."
+  },
+  {
+    "id": "bcnf-already",
+    "kind": "bcnf",
+    "title": "Справочник аудиторий",
+    "attrs": [
+      "room",
+      "building",
+      "seats"
+    ],
+    "fds": [
+      {
+        "from": [
+          "room",
+          "building"
+        ],
+        "to": [
+          "seats"
+        ]
+      }
+    ],
+    "answer": "Rooms(room, building, seats)",
+    "explanation": "Пара room, building — ключ. Единственная нетривиальная зависимость имеет суперключ слева, поэтому исходное отношение уже в НФБК.",
+    "source": "Дополнительная задача",
+    "preserve": true,
+    "prompt": "Разложите отношение на отношения в НФБК с соединением без потерь. Сохраните все заданные функциональные зависимости."
+  }
+]
