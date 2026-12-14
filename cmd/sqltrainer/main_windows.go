@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -14,22 +15,39 @@ import (
 	"os/exec"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
 	"golang.org/x/sys/windows"
 	"sqltrainer/internal/localdb"
 	"sqltrainer/internal/trainer"
+	"sqltrainer/internal/update"
 	"sqltrainer/web"
 )
 
-const appVersion = "1.1.0"
+//go:embed version.txt
+var versionText string
+var buildVersion string
+
+func currentVersion() string {
+	if buildVersion != "" {
+		return buildVersion
+	}
+	return strings.TrimSpace(versionText)
+}
 
 func main() {
 	noBrowser := flag.Bool("no-browser", false, "не открывать браузер")
 	addr := flag.String("listen", "127.0.0.1:17381", "локальный адрес интерфейса")
+	offline := flag.Bool("offline", false, "не обращаться к GitHub за обновлениями")
+	afterUpdate := flag.Uint("after-update", 0, "дождаться завершения предыдущего процесса")
 	flag.Parse()
-	if err := run(*addr, *noBrowser); err != nil {
+	err := waitForPreviousProcess(uint32(*afterUpdate))
+	if err == nil {
+		err = run(*addr, *noBrowser, *offline, *afterUpdate != 0)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		if !*noBrowser {
 			text, _ := windows.UTF16PtrFromString(err.Error())
@@ -48,16 +66,16 @@ func openBrowser(url string) {
 	}
 }
 
-func run(addr string, noBrowser bool) error {
+func run(addr string, noBrowser, offline, afterUpdate bool) error {
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil || host != "127.0.0.1" {
 		return errors.New("Используйте локальный адрес 127.0.0.1:порт.")
 	}
 	listener, err := net.Listen("tcp4", addr)
 	if err != nil {
-		open, sameVersion := alreadyOpen(addr)
+		open, runningVersion := alreadyOpen(addr)
 		if open {
-			if !sameVersion {
+			if runningVersion != currentVersion() && !update.Newer(runningVersion, currentVersion()) {
 				return errors.New("Уже запущена другая версия тренажёра. Нажмите «Завершить работу» в её меню и откройте новую версию.")
 			}
 			if !noBrowser {
@@ -69,6 +87,16 @@ func run(addr string, noBrowser bool) error {
 	}
 	defer listener.Close()
 	url := "http://" + listener.Addr().String()
+	manager := update.New(update.Storage(), currentVersion(), offline)
+	if !afterUpdate {
+		if version, _ := manager.Preferred(); version != "" {
+			if err := manager.TryStart(version, false, func(exe string) error {
+				return startUpdated(exe, listener.Addr().String(), noBrowser, offline)
+			}); err == nil {
+				return nil
+			}
+		}
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
@@ -96,6 +124,7 @@ func run(addr string, noBrowser bool) error {
 	}
 
 	mux := newAPI(grader, files, cancel)
+	registerUpdates(mux, ctx, manager, listener.Addr().String(), offline, cancel)
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != listener.Addr().String() {
 			http.Error(w, "Неверный адрес.", http.StatusForbidden)
@@ -103,14 +132,23 @@ func run(addr string, noBrowser bool) error {
 		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
+			w.Header().Set("Cache-Control", "no-store")
+		}
 		if r.Method == http.MethodPost && (r.Header.Get("Content-Type") != "application/json" || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != url)) {
 			http.Error(w, "Неверный источник запроса.", http.StatusForbidden)
 			return
 		}
 		mux.ServeHTTP(w, r)
 	}), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second, WriteTimeout: 72 * time.Second, IdleTimeout: 30 * time.Second}
+	if exe, err := os.Executable(); err == nil {
+		if err := manager.Confirm(exe); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+	}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
+	go manager.Run(ctx)
 	fmt.Println(url)
 	if !noBrowser {
 		openBrowser(url)
@@ -121,19 +159,24 @@ func run(addr string, noBrowser bool) error {
 	case <-ctx.Done():
 		stop, stopCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer stopCancel()
-		return server.Shutdown(stop)
+		err := server.Shutdown(stop)
+		if errors.Is(err, context.DeadlineExceeded) {
+			err = server.Close()
+		}
+		manager.Wait(stop)
+		return err
 	}
 }
 
-func alreadyOpen(addr string) (open, sameVersion bool) {
+func alreadyOpen(addr string) (open bool, version string) {
 	client := http.Client{Timeout: 700 * time.Millisecond}
 	response, err := client.Get("http://" + addr + "/api/health")
 	if err != nil {
-		return false, false
+		return false, ""
 	}
 	defer response.Body.Close()
 	return response.StatusCode == http.StatusOK && response.Header.Get("X-SQL-Trainer") == "ready",
-		response.Header.Get("X-SQL-Trainer-Version") == appVersion
+		response.Header.Get("X-SQL-Trainer-Version")
 }
 
 type submission struct {
@@ -186,7 +229,7 @@ func newAPI(grader *trainer.Grader, files fs.FS, shutdown func()) *http.ServeMux
 	}
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-SQL-Trainer", "ready")
-		w.Header().Set("X-SQL-Trainer-Version", appVersion)
+		w.Header().Set("X-SQL-Trainer-Version", currentVersion())
 		w.WriteHeader(http.StatusOK)
 	})
 	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {

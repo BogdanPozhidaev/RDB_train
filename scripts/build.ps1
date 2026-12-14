@@ -1,6 +1,7 @@
 param(
     [string]$PgRoot = $env:SQLTRAINER_PG_ROOT,
     [string]$OutputDir = 'dist',
+    [string]$Version,
     [switch]$Test
 )
 
@@ -27,6 +28,12 @@ function Invoke-BuildCommand {
 }
 
 $project = Split-Path -Parent $PSScriptRoot
+if (-not $Version) {
+    $Version = [IO.File]::ReadAllText((Join-Path $project 'cmd\sqltrainer\version.txt')).Trim()
+}
+if ($Version -notmatch '^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$') {
+    throw 'Use a version in the form major.minor.patch.'
+}
 $resource = Join-Path $project 'cmd\sqltrainer\trainer_windows_amd64.syso'
 $dist = [IO.Path]::GetFullPath([IO.Path]::Combine($project, $OutputDir))
 $package = Join-Path $dist 'SQL-Trainer'
@@ -85,7 +92,8 @@ try {
     }
 
     Invoke-BuildCommand 'go' @('run', 'github.com/akavel/rsrc@v0.10.2', '-arch', 'amd64', '-ico', 'scripts/trainer.ico', '-o', $resource)
-    Invoke-BuildCommand 'go' @('build', '-trimpath', '-ldflags', '-H=windowsgui -s -w', '-o', (Join-Path $package 'SQL Trainer.exe'), './cmd/sqltrainer')
+    Invoke-BuildCommand 'go' @('build', '-trimpath', '-ldflags', "-H=windowsgui -s -w -X main.buildVersion=$Version", '-o', (Join-Path $package 'SQL Trainer.exe'), './cmd/sqltrainer')
+    [IO.File]::WriteAllText((Join-Path $package 'version.txt'), $Version)
 
     Copy-Item -LiteralPath (Join-Path $project 'README.md') -Destination (Join-Path $package 'README.md') -Force
     $licenses = Join-Path $package 'frontend-licenses'

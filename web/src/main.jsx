@@ -8,6 +8,7 @@ import {
 import { operations, topics } from './theory'
 import { AskAI, Celebration, ExamReference, LabHub, StudyTrack, trackTotals } from './study'
 import { milestones } from './study-content'
+import { Updates } from './updates'
 import './styles.css'
 import './study.css'
 
@@ -432,7 +433,10 @@ function App() {
           <ListChecks size={18}/> Контрольные
         </button>
       </nav>
-      <button className="exit" onClick={close} disabled={closed || !catalog}><LogOut size={17}/> Завершить работу</button>
+      <div className="sidebar-footer">
+        {!closed && catalog && <Updates request={request}/>}
+        <button className="exit" onClick={close} disabled={closed || !catalog}><LogOut size={17}/> Завершить работу</button>
+      </div>
     </aside>
     <main>
       {closed ? <div className="panel empty"><Check size={28}/><h1>Тренажёр закрыт</h1><p>Эту вкладку браузера можно закрыть.</p></div> : <>
